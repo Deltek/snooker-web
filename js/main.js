@@ -1,9 +1,8 @@
 import { W, H, R, BAULK_X, D_RADIUS, BALLS, COLOUR_ORDER, SPOTS } from './constants.js';
-import { step } from './physics.js';
+import { step, strike } from './physics.js';
+import { planShot, chooseCuePlacement } from './ai.js';
 import { evaluateShot, remainingPoints, ballOnLabel, value } from './rules.js';
 import { Renderer } from './renderer.js';
-
-const MAX_SPEED = 5200; // mm/s pour une puissance de 100 %
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('table');
@@ -27,6 +26,16 @@ const input = { aim: 0, power: 0, dragging: false, down: null, moved: false, spi
 let balls = [];
 let cue = null;
 let shot = null;
+
+// Ordinateur (joueur 2) : niveau, jeton d'annulation et animation du coup.
+const ai = { level: null, token: 0, busy: false, anim: null };
+const isAITurn = () =>
+  ai.level !== null && game.current === 1 && (game.mode === 'placing' || game.mode === 'aiming');
+function cancelAI() {
+  ai.token++;
+  ai.busy = false;
+  ai.anim = null;
+}
 
 // ---------------------------------------------------------------- billes
 
@@ -108,6 +117,8 @@ function setMessage(html, kind = '') {
 }
 
 function newFrame() {
+  cancelAI();
+  input.power = 0;
   rackBalls();
   players.forEach((p) => (p.score = 0));
   Object.assign(game, { current: game.breaker, ballOn: 'red', breakPts: 0, foulBy: null });
@@ -122,13 +133,8 @@ function newMatch() {
   newFrame();
 }
 
-function shoot(power) {
-  const speed = MAX_SPEED * Math.pow(power, 1.4);
-  cue.vx = Math.cos(input.aim) * speed;
-  cue.vy = Math.sin(input.aim) * speed;
-  cue.spinV = input.spinY;
-  cue.spinS = input.spinX;
-  cue.spinUsed = false;
+function shoot(power, spinV = input.spinY, spinS = input.spinX) {
+  strike(cue, input.aim, power, spinV, spinS);
   shot = { firstHit: null, potted: [], cuePotted: false };
   game.mode = 'moving';
   game.cueInHand = false;
@@ -228,9 +234,11 @@ function updateHUD() {
   const lead = players[1 - game.current].score - players[game.current].score;
   $('snookers').hidden = !(game.mode !== 'over' && lead > rem);
 
-  els.replay.hidden = game.foulBy === null;
+  // Quand l'humain commet une faute, l'ordinateur joue sans le faire rejouer.
+  els.replay.hidden = game.foulBy === null || (ai.level !== null && game.current === 1);
   if (game.foulBy !== null) els.replay.textContent = `Faire rejouer ${nameOf(game.foulBy)}`;
-  els.moveCue.hidden = !(game.cueInHand && game.mode === 'aiming');
+  els.moveCue.hidden = !(game.cueInHand && game.mode === 'aiming') || isAITurn();
+  $('aiStatus').hidden = !isAITurn();
   els.newFrame.textContent = game.mode === 'over' ? 'Manche suivante' : 'Recommencer la manche';
 }
 
@@ -242,6 +250,7 @@ els.replay.addEventListener('click', () => {
   updateHUD();
 });
 els.moveCue.addEventListener('click', () => {
+  if (isAITurn()) return;
   if (game.cueInHand && game.mode === 'aiming') { game.mode = 'placing'; updateHUD(); }
 });
 els.newFrame.addEventListener('click', newFrame);
@@ -254,6 +263,7 @@ document.querySelectorAll('.player .name').forEach((el) => {
 
 // Pointeur : survol = visée, glisser = puissance, relâcher = tir.
 canvas.addEventListener('pointerdown', (e) => {
+  if (isAITurn()) return;
   if (game.mode !== 'aiming' && game.mode !== 'placing') return;
   canvas.setPointerCapture(e.pointerId);
   input.dragging = true;
@@ -263,6 +273,7 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 
 canvas.addEventListener('pointermove', (e) => {
+  if (isAITurn()) return;
   const p = renderer.toTable(e);
   if (game.mode === 'placing') {
     if (e.pointerType === 'mouse' || input.dragging) moveCueTo(p);
@@ -302,7 +313,7 @@ canvas.addEventListener('pointerup', (e) => {
 canvas.addEventListener('pointercancel', () => { input.dragging = false; input.power = 0; });
 
 window.addEventListener('keydown', (e) => {
-  if (e.target.isContentEditable || game.mode !== 'aiming') return;
+  if (e.target.isContentEditable || e.target.tagName === 'SELECT' || game.mode !== 'aiming' || isAITurn()) return;
   const stepAngle = ((e.shiftKey ? 1 : 0.1) * Math.PI) / 180;
   switch (e.key) {
     case 'ArrowLeft': input.aim -= stepAngle; break;
@@ -337,6 +348,74 @@ spinEl.addEventListener('pointermove', (e) => { if (e.buttons) spinFromEvent(e);
 spinEl.addEventListener('dblclick', () => setSpin(0, 0));
 $('spinReset').addEventListener('click', () => setSpin(0, 0));
 
+// ---------------------------------------------------------------- ordinateur
+
+const opponentEl = $('opponent');
+const p2Name = document.querySelector('.player[data-i="1"] .name');
+let humanP2Name = 'Joueur 2';
+
+function setOpponent(level) {
+  cancelAI();
+  input.power = 0;
+  ai.level = level || null;
+  opponentEl.value = level || '';
+  if (ai.level) {
+    if (p2Name.isContentEditable) humanP2Name = p2Name.textContent;
+    p2Name.textContent = 'Ordinateur';
+    p2Name.contentEditable = 'false';
+  } else {
+    p2Name.textContent = humanP2Name;
+    p2Name.contentEditable = 'true';
+  }
+  try { localStorage.setItem('snooker.opponent', ai.level || ''); } catch { /* stockage indisponible */ }
+  updateHUD();
+}
+opponentEl.addEventListener('change', () => setOpponent(opponentEl.value));
+
+function startAITurn() {
+  ai.busy = true;
+  const token = ai.token;
+  updateHUD();
+  setTimeout(() => {
+    if (token !== ai.token || !isAITurn()) { ai.busy = false; return; }
+    if (game.mode === 'placing') {
+      const p = chooseCuePlacement(balls, cue, game.ballOn);
+      cue.x = p.x; cue.y = p.y;
+      game.mode = 'aiming';
+    }
+    const lead = players[1].score - players[0].score;
+    const plan = planShot(balls, cue, game.ballOn, ai.level, lead);
+    if (token !== ai.token) return;
+    setSpin(plan.spinS, -plan.spinV);
+    const delta = Math.atan2(Math.sin(plan.aim - input.aim), Math.cos(plan.aim - input.aim));
+    ai.anim = { plan, from: input.aim, delta, start: performance.now() };
+    updateHUD();
+  }, 600);
+}
+
+/** Anime la visée puis la prise d'élan de l'ordinateur, et tire. */
+function driveAI(now) {
+  if (ai.anim) {
+    const { plan, from, delta, start } = ai.anim;
+    const t = (now - start) / 1000;
+    if (t < 0.7) {
+      const k = t / 0.7;
+      input.aim = from + delta * (k * k * (3 - 2 * k));
+    } else {
+      input.aim = plan.aim;
+      input.power = plan.power * Math.min(1, (t - 0.7) / 0.5);
+    }
+    if (t >= 1.4) {
+      ai.anim = null;
+      ai.busy = false;
+      shoot(plan.power, plan.spinV, plan.spinS);
+      setSpin(0, 0);
+    }
+  } else if (isAITurn() && !ai.busy) {
+    startAITurn();
+  }
+}
+
 // ---------------------------------------------------------------- boucle
 
 function resize() {
@@ -352,6 +431,7 @@ function loop(now) {
   const dt = Math.min((now - last) / 1000, 1 / 30);
   last = now;
   if (game.mode === 'moving' && !step(balls, dt, shot)) endShot();
+  driveAI(now);
   renderer.draw({
     balls, cue, mode: game.mode, aim: input.aim, power: input.power,
     ballOn: game.ballOn, placingValid: isFree(cue.x, cue.y, cue),
@@ -360,6 +440,9 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
+let savedOpponent = '';
+try { savedOpponent = localStorage.getItem('snooker.opponent') || ''; } catch { /* stockage indisponible */ }
 newMatch();
+setOpponent(savedOpponent);
 resize();
 requestAnimationFrame(loop);

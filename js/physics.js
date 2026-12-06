@@ -54,6 +54,18 @@ export const PHYS = {
   stop: 5,          // vitesse sous laquelle une bille s'arrête (mm/s)
 };
 
+export const MAX_SPEED = 5200; // mm/s pour une puissance de 100 %
+
+/** Frappe la blanche : angle (rad), puissance 0..1, effet vertical et latéral -1..1. */
+export function strike(cue, aim, power, spinV = 0, spinS = 0) {
+  const speed = MAX_SPEED * Math.pow(power, 1.4);
+  cue.vx = Math.cos(aim) * speed;
+  cue.vy = Math.sin(aim) * speed;
+  cue.spinV = spinV;
+  cue.spinS = spinS;
+  cue.spinUsed = false;
+}
+
 function pot(b, shot) {
   b.potted = true;
   b.vx = b.vy = 0;

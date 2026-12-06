@@ -134,6 +134,23 @@ main {
 .message.foul { border-color: var(--bad); }
 .message.good { border-color: var(--good); }
 
+.aiStatus {
+  color: var(--accent);
+  font-weight: 600;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+@keyframes pulse { 50% { opacity: .45; } }
+
+select {
+  width: 100%;
+  font: inherit;
+  color: var(--text);
+  background: #24302a;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
 .control h2 {
   margin: 0 0 6px;
   font-size: .8em;

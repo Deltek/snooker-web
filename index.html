@@ -34,6 +34,17 @@
 
     <aside class="panel">
       <div id="message" class="message"></div>
+      <div id="aiStatus" class="aiStatus" hidden>L'ordinateur joue…</div>
+
+      <section class="control">
+        <h2>Adversaire</h2>
+        <select id="opponent">
+          <option value="">Deuxième joueur (même écran)</option>
+          <option value="easy">Ordinateur — facile</option>
+          <option value="medium">Ordinateur — moyen</option>
+          <option value="hard">Ordinateur — difficile</option>
+        </select>
+      </section>
 
       <section class="control">
         <h2>Effet</h2>
@@ -72,6 +83,7 @@
           <li>Empochez une rouge, puis une couleur, et ainsi de suite. Quand il n'y a plus de rouges, les couleurs se jouent dans l'ordre : jaune, verte, marron, bleue, rose, noire.</li>
           <li>Sur une couleur, la première couleur touchée est considérée comme annoncée.</li>
           <li>Après une faute, l'adversaire peut faire rejouer le fautif.</li>
+          <li>Contre l'ordinateur, vous êtes le joueur 1 ; choisissez le niveau dans « Adversaire ».</li>
           <li>Les noms des joueurs sont modifiables : cliquez dessus.</li>
         </ul>
       </details>
