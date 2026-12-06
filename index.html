@@ -30,7 +30,10 @@
   </header>
 
   <main>
-    <div id="tableWrap"><canvas id="table" aria-label="Table de snooker"></canvas></div>
+    <div id="tableWrap">
+      <canvas id="table" aria-label="Table de snooker vue du dessus"></canvas>
+      <canvas id="table3d" aria-label="Table de snooker en 3D" hidden></canvas>
+    </div>
 
     <aside class="panel">
       <div id="message" class="message"></div>
@@ -63,10 +66,12 @@
 
       <section class="control">
         <h2>Puissance</h2>
-        <div class="power"><div id="powerFill"></div></div>
+        <div id="power" class="power" title="Glissez pour doser la puissance, relâchez pour tirer"><div id="powerFill"></div></div>
+        <small class="hint">Glissez sur la barre puis relâchez pour tirer.</small>
       </section>
 
       <section class="buttons">
+        <button id="viewBtn">Vue 3D</button>
         <button id="replayBtn" class="accent" hidden>Faire rejouer</button>
         <button id="moveCueBtn" hidden>Déplacer la blanche</button>
         <button id="newFrameBtn">Recommencer la manche</button>
@@ -78,6 +83,8 @@
         <ul>
           <li><b>Viser</b> : déplacez la souris (ou touchez la table).</li>
           <li><b>Tirer</b> : cliquez, tirez en arrière pour doser la puissance, puis relâchez.</li>
+          <li><b>Vue 3D</b> (bouton ou touche V) : glissez horizontalement pour tourner autour de la blanche et viser (Maj = précis), verticalement pour monter ou descendre la caméra, molette pour zoomer. Tirez avec la barre de puissance, ou ↑/↓ puis Espace.</li>
+          <li><b>Barre de puissance</b> : glissez dessus puis relâchez pour tirer (dans les deux vues).</li>
           <li><b>Clavier</b> : ←/→ affinent la visée (Maj = plus vite), ↑/↓ règlent la puissance, Espace tire.</li>
           <li><b>Blanche en main</b> : placez-la dans le D puis cliquez.</li>
           <li>Empochez une rouge, puis une couleur, et ainsi de suite. Quand il n'y a plus de rouges, les couleurs se jouent dans l'ordre : jaune, verte, marron, bleue, rose, noire.</li>

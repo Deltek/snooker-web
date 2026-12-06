@@ -107,13 +107,17 @@ main {
   justify-content: center;
 }
 
-#table {
+#table, #table3d {
   display: block;
   touch-action: none;
   cursor: crosshair;
   border-radius: 12px;
   box-shadow: 0 20px 50px rgba(0,0,0,.6);
 }
+
+canvas[hidden] { display: none !important; }
+#table3d { cursor: grab; }
+#table3d:active { cursor: grabbing; }
 
 .panel {
   width: 280px;
@@ -193,7 +197,9 @@ select {
 .spinHelp { display: flex; flex-direction: column; gap: 2px; font-size: .85em; color: var(--muted); align-items: flex-start; }
 
 .power {
-  height: 14px;
+  height: 22px;
+  cursor: pointer;
+  touch-action: none;
   border-radius: 7px;
   background: #0b0f0d;
   border: 1px solid var(--line);
@@ -201,6 +207,7 @@ select {
 }
 #powerFill {
   height: 100%;
+  pointer-events: none;
   width: 0;
   background: linear-gradient(90deg, #5fd08a, #e3b341 60%, #ff5a4a);
 }
@@ -233,3 +240,5 @@ button.small { padding: 3px 8px; font-size: .85em; margin-top: 4px; }
   .info { grid-column: 1 / -1; grid-row: 2; }
   .player .score { font-size: 1.5em; }
 }
+
+.hint { color: var(--muted); font-size: .8em; }

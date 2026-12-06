@@ -208,6 +208,7 @@ function endFrame() {
 // ---------------------------------------------------------------- interface
 
 const els = {
+  view: $('viewBtn'),
   replay: $('replayBtn'),
   moveCue: $('moveCueBtn'),
   newFrame: $('newFrameBtn'),
@@ -311,6 +312,112 @@ canvas.addEventListener('pointerup', (e) => {
 });
 
 canvas.addEventListener('pointercancel', () => { input.dragging = false; input.power = 0; });
+
+// ---------------------------------------------------------------- vue 3D
+
+const canvas3d = $('table3d');
+let view = '2d';
+let r3d = null; // chargé à la demande (Three.js vient d'un CDN)
+const activeRenderer = () => (view === '3d' && r3d ? r3d : renderer);
+
+async function setView(v) {
+  if (v === '3d' && !r3d) {
+    els.view.disabled = true;
+    els.view.textContent = 'Chargement de la 3D…';
+    try {
+      const { Renderer3D } = await import('./view3d.js');
+      r3d = new Renderer3D(canvas3d);
+    } catch (err) {
+      console.error(err);
+      setMessage('Impossible de charger la vue 3D (connexion internet et WebGL requis).', 'foul');
+      v = '2d';
+    }
+    els.view.disabled = false;
+  }
+  view = v;
+  canvas.hidden = view === '3d';
+  canvas3d.hidden = view !== '3d';
+  els.view.textContent = view === '3d' ? 'Vue du dessus' : 'Vue 3D';
+  try { localStorage.setItem('snooker.view', view); } catch { /* stockage indisponible */ }
+  resize();
+}
+els.view.addEventListener('click', () => {
+  setView(view === '3d' ? '2d' : '3d').then(() => {
+    if (view === '3d') {
+      setMessage('Vue 3D : glissez horizontalement pour tourner autour de la blanche (Maj = précis), ' +
+        'verticalement pour monter la caméra, molette pour zoomer. Tirez avec la barre de puissance.');
+    }
+  });
+});
+
+// Glisser horizontalement : tourner autour de la blanche (et viser) ; verticalement : hauteur.
+canvas3d.addEventListener('pointerdown', (e) => {
+  if (!r3d) return;
+  canvas3d.setPointerCapture(e.pointerId);
+  input.dragging = true;
+  input.moved = false;
+  input.down = { x: e.clientX, y: e.clientY };
+  input.last = { x: e.clientX, y: e.clientY };
+  if (game.mode === 'placing' && !isAITurn()) moveCueTo(r3d.toTable(e));
+});
+
+canvas3d.addEventListener('pointermove', (e) => {
+  if (!r3d) return;
+  if (game.mode === 'placing') {
+    if (!isAITurn() && (e.pointerType === 'mouse' || input.dragging)) moveCueTo(r3d.toTable(e));
+    return;
+  }
+  if (!input.dragging) return;
+  const dx = e.clientX - input.last.x, dy = e.clientY - input.last.y;
+  input.last = { x: e.clientX, y: e.clientY };
+  if (Math.hypot(e.clientX - input.down.x, e.clientY - input.down.y) > 4) input.moved = true;
+  if (!isAITurn()) input.aim += dx * (e.shiftKey ? 0.0006 : 0.004);
+  r3d.orbit(-dy * 0.005);
+});
+
+canvas3d.addEventListener('pointerup', (e) => {
+  if (!r3d || !input.dragging) return;
+  input.dragging = false;
+  if (game.mode === 'placing' && !isAITurn()) {
+    moveCueTo(r3d.toTable(e));
+    if (isFree(cue.x, cue.y, cue)) {
+      game.mode = 'aiming';
+      updateHUD();
+    }
+  }
+});
+canvas3d.addEventListener('pointercancel', () => { input.dragging = false; });
+canvas3d.addEventListener('wheel', (e) => {
+  if (!r3d) return;
+  e.preventDefault();
+  r3d.zoom(Math.exp(e.deltaY * 0.001));
+}, { passive: false });
+
+// Barre de puissance : glisser pour doser, relâcher pour tirer (dans les deux vues).
+const powerEl = $('power');
+function powerFromEvent(e) {
+  const r = powerEl.getBoundingClientRect();
+  input.power = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+}
+powerEl.addEventListener('pointerdown', (e) => {
+  if (game.mode !== 'aiming' || isAITurn()) return;
+  powerEl.setPointerCapture(e.pointerId);
+  input.sliding = true;
+  powerFromEvent(e);
+});
+powerEl.addEventListener('pointermove', (e) => { if (input.sliding) powerFromEvent(e); });
+powerEl.addEventListener('pointerup', () => {
+  if (!input.sliding) return;
+  input.sliding = false;
+  if (game.mode === 'aiming' && !isAITurn() && input.power > 0.02) shoot(input.power);
+  else input.power = 0;
+});
+powerEl.addEventListener('pointercancel', () => { input.sliding = false; input.power = 0; });
+
+window.addEventListener('keydown', (e) => {
+  if (e.target.isContentEditable || e.target.tagName === 'SELECT') return;
+  if (e.key === 'v' || e.key === 'V') { els.view.click(); return; }
+});
 
 window.addEventListener('keydown', (e) => {
   if (e.target.isContentEditable || e.target.tagName === 'SELECT' || game.mode !== 'aiming' || isAITurn()) return;
@@ -420,8 +527,12 @@ function driveAI(now) {
 
 function resize() {
   const narrow = window.matchMedia('(max-width: 900px)').matches;
-  const availH = narrow ? window.innerHeight * 0.75 : wrap.clientHeight;
-  renderer.resize(wrap.clientWidth, availH);
+  if (view === '3d' && r3d) {
+    const h = narrow ? Math.min(window.innerHeight * 0.65, wrap.clientWidth * 0.8) : wrap.clientHeight;
+    r3d.resize(wrap.clientWidth, h);
+  } else {
+    renderer.resize(wrap.clientWidth, narrow ? window.innerHeight * 0.75 : wrap.clientHeight);
+  }
 }
 new ResizeObserver(resize).observe(wrap);
 window.addEventListener('resize', resize);
@@ -432,7 +543,7 @@ function loop(now) {
   last = now;
   if (game.mode === 'moving' && !step(balls, dt, shot)) endShot();
   driveAI(now);
-  renderer.draw({
+  activeRenderer().draw({
     balls, cue, mode: game.mode, aim: input.aim, power: input.power,
     ballOn: game.ballOn, placingValid: isFree(cue.x, cue.y, cue),
   });
@@ -440,9 +551,13 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
-let savedOpponent = '';
-try { savedOpponent = localStorage.getItem('snooker.opponent') || ''; } catch { /* stockage indisponible */ }
+let savedOpponent = '', savedView = '2d';
+try {
+  savedOpponent = localStorage.getItem('snooker.opponent') || '';
+  savedView = localStorage.getItem('snooker.view') || '2d';
+} catch { /* stockage indisponible */ }
 newMatch();
 setOpponent(savedOpponent);
 resize();
+if (savedView === '3d') setView('3d');
 requestAnimationFrame(loop);

@@ -9,6 +9,7 @@ Aucune dépendance ni étape de build : du HTML, du CSS et du JavaScript (module
 - Physique : chocs entre billes, rebonds sur les bandes et les mâchoires des poches, frottement du tapis
 - Effets : coulé, rétro et effet latéral (sélecteur de point d'impact)
 - Ligne de visée avec bille fantôme et trajectoires prévues
+- Vue du dessus ou vue 3D : la caméra tourne autour de la blanche pour viser (Three.js, chargé à la demande)
 - Règles : alternance rouge / couleur, phase finale dans l'ordre, couleurs replacées,
   fautes (valeur minimale 4), blanche en main dans le D, « faire rejouer » après une faute,
   noire replacée en cas d'égalité, points restants et « snookers requis »
@@ -44,7 +45,8 @@ puis ouvrez <http://localhost:8000>.
 | `js/physics.js` | Bandes, poches, simulation et ligne de visée |
 | `js/ai.js` | Choix des coups de l'ordinateur |
 | `js/rules.js` | Évaluation des coups selon les règles du snooker |
-| `js/renderer.js` | Dessin de la table et des billes (canvas) |
+| `js/renderer.js` | Vue du dessus (canvas 2D) |
+| `js/view3d.js` | Vue 3D (Three.js) |
 | `js/main.js` | Déroulement de la partie et commandes |
 
 ## Simplifications
