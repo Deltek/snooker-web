@@ -16,6 +16,7 @@ Aucune dépendance ni étape de build : du HTML, du CSS et du JavaScript (module
 - Mode contre l'ordinateur (facile, moyen, difficile) : l'IA simule ses coups, joue la position et les sécurités
 - Compteur de manches et meilleure série
 - Souris, écran tactile et clavier
+- Français et anglais : la langue du navigateur est choisie par défaut, modifiable dans le panneau
 
 ## Jouer en local
 
@@ -31,7 +32,7 @@ puis ouvrez <http://localhost:8000>.
 ## Tests
 
 Les tests pilotent le jeu dans Chromium avec [Playwright](https://playwright.dev/python/) :
-règles, physique, partie à la souris, ordinateur (une manche complète par niveau) et vue 3D.
+règles, physique, partie à la souris, langues, ordinateur (une manche complète par niveau) et vue 3D.
 Des captures d'écran sont enregistrées dans `tests/output/`.
 
 ```bash
@@ -63,6 +64,7 @@ Sous Linux, Chromium peut demander des bibliothèques système :
 | `js/renderer.js` | Vue du dessus (canvas 2D) |
 | `js/view3d.js` | Vue 3D (Three.js) |
 | `js/main.js` | Déroulement de la partie et commandes |
+| `js/i18n.js` | Traductions français / anglais |
 | `tests/` | Tests Playwright (`run_all.py` les lance tous) |
 
 ## Simplifications

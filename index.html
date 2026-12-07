@@ -12,87 +12,83 @@
   <header class="scoreboard">
     <div class="player" data-i="0">
       <span class="name" contenteditable="true" spellcheck="false">Joueur 1</span>
-      <span class="frames" title="Manches gagnées">0</span>
+      <span class="frames" data-i18n-title="hud.framesWon">0</span>
       <span class="score">0</span>
-      <span class="hb">Meilleure série : <b class="high">0</b></span>
+      <span class="hb"><span data-i18n="hud.bestBreak">Meilleure série :</span> <b class="high">0</b></span>
     </div>
     <div class="info">
-      <div class="ballon">Bille à jouer : <span id="ballOnSwatch" class="swatch"></span><b id="ballOn">Rouge</b></div>
-      <div>Série <b id="break">0</b> · Reste <b id="remaining">147</b></div>
-      <div id="snookers" class="snookers" hidden>Snookers requis</div>
+      <div class="ballon"><span data-i18n="hud.ballOn">Bille à jouer :</span> <span id="ballOnSwatch" class="swatch"></span><b id="ballOn">Rouge</b></div>
+      <div><span data-i18n="hud.break">Série</span> <b id="break">0</b> · <span data-i18n="hud.remaining">Reste</span> <b id="remaining">147</b></div>
+      <div id="snookers" class="snookers" data-i18n="hud.snookers" hidden>Snookers requis</div>
     </div>
     <div class="player right" data-i="1">
       <span class="name" contenteditable="true" spellcheck="false">Joueur 2</span>
-      <span class="frames" title="Manches gagnées">0</span>
+      <span class="frames" data-i18n-title="hud.framesWon">0</span>
       <span class="score">0</span>
-      <span class="hb">Meilleure série : <b class="high">0</b></span>
+      <span class="hb"><span data-i18n="hud.bestBreak">Meilleure série :</span> <b class="high">0</b></span>
     </div>
   </header>
 
   <main>
     <div id="tableWrap">
-      <canvas id="table" aria-label="Table de snooker vue du dessus"></canvas>
-      <canvas id="table3d" aria-label="Table de snooker en 3D" hidden></canvas>
+      <canvas id="table" data-i18n-aria="aria.table"></canvas>
+      <canvas id="table3d" data-i18n-aria="aria.table3d" hidden></canvas>
     </div>
 
     <aside class="panel">
       <div id="message" class="message"></div>
-      <div id="aiStatus" class="aiStatus" hidden>L'ordinateur joue…</div>
+      <div id="aiStatus" class="aiStatus" data-i18n="ai.playing" hidden>L'ordinateur joue…</div>
 
       <section class="control">
-        <h2>Adversaire</h2>
+        <h2 data-i18n="panel.opponent">Adversaire</h2>
         <select id="opponent">
-          <option value="">Deuxième joueur (même écran)</option>
-          <option value="easy">Ordinateur — facile</option>
-          <option value="medium">Ordinateur — moyen</option>
-          <option value="hard">Ordinateur — difficile</option>
+          <option value="" data-i18n="opp.human">Deuxième joueur (même écran)</option>
+          <option value="easy" data-i18n="opp.easy">Ordinateur — facile</option>
+          <option value="medium" data-i18n="opp.medium">Ordinateur — moyen</option>
+          <option value="hard" data-i18n="opp.hard">Ordinateur — difficile</option>
         </select>
       </section>
 
       <section class="control">
-        <h2>Effet</h2>
+        <h2 data-i18n="panel.spin">Effet</h2>
         <div class="spinRow">
-          <div id="spin" class="spin" title="Cliquez pour choisir le point d'impact (double-clic : centre)">
+          <div id="spin" class="spin" data-i18n-title="spin.title">
             <div id="spinDot" class="spinDot"></div>
           </div>
           <div class="spinHelp">
-            <span>Haut : coulé</span>
-            <span>Bas : rétro</span>
-            <span>Côtés : effet latéral</span>
-            <button id="spinReset" class="small">Centrer</button>
+            <span data-i18n="spin.top">Haut : coulé</span>
+            <span data-i18n="spin.bottom">Bas : rétro</span>
+            <span data-i18n="spin.side">Côtés : effet latéral</span>
+            <button id="spinReset" class="small" data-i18n="btn.center">Centrer</button>
           </div>
         </div>
       </section>
 
       <section class="control">
-        <h2>Puissance</h2>
-        <div id="power" class="power" title="Glissez pour doser la puissance, relâchez pour tirer"><div id="powerFill"></div></div>
-        <small class="hint">Glissez sur la barre puis relâchez pour tirer.</small>
+        <h2 data-i18n="panel.power">Puissance</h2>
+        <div id="power" class="power" data-i18n-title="power.title"><div id="powerFill"></div></div>
+        <small class="hint" data-i18n="power.hint">Glissez sur la barre puis relâchez pour tirer.</small>
       </section>
 
       <section class="buttons">
         <button id="viewBtn">Vue 3D</button>
         <button id="replayBtn" class="accent" hidden>Faire rejouer</button>
-        <button id="moveCueBtn" hidden>Déplacer la blanche</button>
+        <button id="moveCueBtn" data-i18n="btn.moveCue" hidden>Déplacer la blanche</button>
         <button id="newFrameBtn">Recommencer la manche</button>
-        <button id="newMatchBtn">Nouveau match</button>
+        <button id="newMatchBtn" data-i18n="btn.newMatch">Nouveau match</button>
+      </section>
+
+      <section class="control">
+        <h2 data-i18n="panel.language">Langue</h2>
+        <select id="lang">
+          <option value="fr">Français</option>
+          <option value="en">English</option>
+        </select>
       </section>
 
       <details class="help">
-        <summary>Comment jouer</summary>
-        <ul>
-          <li><b>Viser</b> : déplacez la souris (ou touchez la table).</li>
-          <li><b>Tirer</b> : cliquez, tirez en arrière pour doser la puissance, puis relâchez.</li>
-          <li><b>Vue 3D</b> (bouton ou touche V) : glissez horizontalement pour tourner autour de la blanche et viser (Maj = précis), verticalement pour monter ou descendre la caméra, molette pour zoomer. Tirez avec la barre de puissance, ou ↑/↓ puis Espace.</li>
-          <li><b>Barre de puissance</b> : glissez dessus puis relâchez pour tirer (dans les deux vues).</li>
-          <li><b>Clavier</b> : ←/→ affinent la visée (Maj = plus vite), ↑/↓ règlent la puissance, Espace tire.</li>
-          <li><b>Blanche en main</b> : placez-la dans le D puis cliquez.</li>
-          <li>Empochez une rouge, puis une couleur, et ainsi de suite. Quand il n'y a plus de rouges, les couleurs se jouent dans l'ordre : jaune, verte, marron, bleue, rose, noire.</li>
-          <li>Sur une couleur, la première couleur touchée est considérée comme annoncée.</li>
-          <li>Après une faute, l'adversaire peut faire rejouer le fautif.</li>
-          <li>Contre l'ordinateur, vous êtes le joueur 1 ; choisissez le niveau dans « Adversaire ».</li>
-          <li>Les noms des joueurs sont modifiables : cliquez dessus.</li>
-        </ul>
+        <summary data-i18n="help.summary">Comment jouer</summary>
+        <ul data-i18n-html="help.list"></ul>
       </details>
     </aside>
   </main>

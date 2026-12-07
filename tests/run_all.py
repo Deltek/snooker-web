@@ -5,7 +5,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 failed = []
-for name in ["test_game.py", "test_ai.py", "test_3d.py"]:
+for name in ["test_game.py", "test_i18n.py", "test_ai.py", "test_3d.py"]:
     print(f"\n=== {name} ===", flush=True)
     if subprocess.run([sys.executable, str(HERE / name)], cwd=HERE).returncode != 0:
         failed.append(name)

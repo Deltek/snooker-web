@@ -1,7 +1,8 @@
 import { W, H, R, BAULK_X, D_RADIUS, BALLS, COLOUR_ORDER, SPOTS } from './constants.js';
 import { step, strike } from './physics.js';
 import { planShot, chooseCuePlacement } from './ai.js';
-import { evaluateShot, remainingPoints, ballOnLabel, value } from './rules.js';
+import { evaluateShot, remainingPoints, value } from './rules.js';
+import { t, message, ballOnLabel, applyStatic, setLang, getLang, isDefaultName } from './i18n.js';
 import { Renderer } from './renderer.js';
 
 const $ = (id) => document.getElementById(id);
@@ -108,12 +109,22 @@ function moveCueTo(p) {
 // ---------------------------------------------------------------- partie
 
 const nameOf = (i) =>
-  document.querySelector(`.player[data-i="${i}"] .name`).textContent.trim() || `Joueur ${i + 1}`;
+  document.querySelector(`.player[data-i="${i}"] .name`).textContent.trim() || t('player.default', { n: i + 1 });
 
-function setMessage(html, kind = '') {
+// Le dernier message est gardé sous forme de clé + paramètres pour être retraduit au changement de langue.
+// Les joueurs y sont désignés par leur numéro (name, me, other) : leur nom est relu à chaque affichage.
+let lastMessage = null;
+function setMessage(key, params = {}, kind = '') {
+  lastMessage = { key, params, kind };
+  renderMessage();
+}
+function renderMessage() {
+  if (!lastMessage) return;
   const el = $('message');
-  el.innerHTML = html;
-  el.className = `message ${kind}`;
+  const p = { ...lastMessage.params };
+  for (const k of ['name', 'me', 'other']) if (typeof p[k] === 'number') p[k] = nameOf(p[k]);
+  el.innerHTML = message(lastMessage.key, p);
+  el.className = `message ${lastMessage.kind}`;
 }
 
 function newFrame() {
@@ -123,7 +134,7 @@ function newFrame() {
   players.forEach((p) => (p.score = 0));
   Object.assign(game, { current: game.breaker, ballOn: 'red', breakPts: 0, foulBy: null });
   startPlacing();
-  setMessage(`<b>${nameOf(game.current)}</b> casse. Placez la blanche dans le D.`);
+  setMessage('msg.break', { name: game.current });
   updateHUD();
 }
 
@@ -158,18 +169,16 @@ function endShot() {
     endBreak();
     game.current = other;
     game.foulBy = me;
-    setMessage(
-      `Faute de <b>${nameOf(me)}</b> (${res.reasons.join(', ')}) : ` +
-      `<b>+${res.foulValue}</b> pour ${nameOf(other)}.`, 'foul');
+    setMessage('msg.foul', { me, other, reasons: res.reasons, value: res.foulValue }, 'foul');
   } else if (res.points > 0) {
     players[me].score += res.points;
     game.breakPts += res.points;
-    const potted = shot.potted.filter((b) => b.kind !== 'cue').map((b) => BALLS[b.kind].name);
-    setMessage(`${potted.join(', ')} empochée${potted.length > 1 ? 's' : ''} : <b>+${res.points}</b>. Série de ${game.breakPts}.`, 'good');
+    const kinds = shot.potted.filter((b) => b.kind !== 'cue').map((b) => b.kind);
+    setMessage('msg.pot', { kinds, points: res.points, break: game.breakPts }, 'good');
   } else {
     endBreak();
     game.current = other;
-    setMessage(`Manqué. À <b>${nameOf(other)}</b> de jouer.`);
+    setMessage('msg.miss', { other });
   }
 
   [...res.respot].sort((a, b) => value(b) - value(a)).forEach(respot);
@@ -194,7 +203,7 @@ function endFrame() {
     game.ballOn = 'black';
     game.foulBy = null;
     startPlacing();
-    setMessage(`Égalité ! La noire est replacée. <b>${nameOf(game.current)}</b> joue avec la blanche en main.`);
+    setMessage('msg.tie', { name: game.current });
     return;
   }
   const w = a.score > b.score ? 0 : 1;
@@ -202,7 +211,7 @@ function endFrame() {
   game.mode = 'over';
   game.foulBy = null;
   game.breaker = 1 - game.breaker;
-  setMessage(`🏆 <b>${nameOf(w)}</b> remporte la manche ${players[w].score} à ${players[1 - w].score} !`, 'good');
+  setMessage('msg.win', { name: w, a: players[w].score, b: players[1 - w].score }, 'good');
 }
 
 // ---------------------------------------------------------------- interface
@@ -237,17 +246,18 @@ function updateHUD() {
 
   // Quand l'humain commet une faute, l'ordinateur joue sans le faire rejouer.
   els.replay.hidden = game.foulBy === null || (ai.level !== null && game.current === 1);
-  if (game.foulBy !== null) els.replay.textContent = `Faire rejouer ${nameOf(game.foulBy)}`;
+  if (game.foulBy !== null) els.replay.textContent = t('btn.replay', { name: nameOf(game.foulBy) });
   els.moveCue.hidden = !(game.cueInHand && game.mode === 'aiming') || isAITurn();
   $('aiStatus').hidden = !isAITurn();
-  els.newFrame.textContent = game.mode === 'over' ? 'Manche suivante' : 'Recommencer la manche';
+  els.newFrame.textContent = t(game.mode === 'over' ? 'btn.nextFrame' : 'btn.restartFrame');
+  els.view.textContent = t(view3dLoading ? 'btn.loading3d' : view === '3d' ? 'btn.viewTop' : 'btn.view3d');
 }
 
 els.replay.addEventListener('click', () => {
   if (game.foulBy === null) return;
   game.current = game.foulBy;
   game.foulBy = null;
-  setMessage(`<b>${nameOf(game.current)}</b> doit rejouer.`);
+  setMessage('msg.replay', { name: game.current });
   updateHUD();
 });
 els.moveCue.addEventListener('click', () => {
@@ -256,7 +266,7 @@ els.moveCue.addEventListener('click', () => {
 });
 els.newFrame.addEventListener('click', newFrame);
 $('newMatchBtn').addEventListener('click', () => {
-  if (game.mode === 'over' || confirm('Commencer un nouveau match ? Les scores seront remis à zéro.')) newMatch();
+  if (game.mode === 'over' || confirm(t('confirm.newMatch'))) newMatch();
 });
 document.querySelectorAll('.player .name').forEach((el) => {
   el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
@@ -317,35 +327,37 @@ canvas.addEventListener('pointercancel', () => { input.dragging = false; input.p
 
 const canvas3d = $('table3d');
 let view = '2d';
+let view3dLoading = false;
 let r3d = null; // chargé à la demande (Three.js vient d'un CDN)
 const activeRenderer = () => (view === '3d' && r3d ? r3d : renderer);
 
 async function setView(v) {
   if (v === '3d' && !r3d) {
     els.view.disabled = true;
-    els.view.textContent = 'Chargement de la 3D…';
+    view3dLoading = true;
+    updateHUD();
     try {
       const { Renderer3D } = await import('./view3d.js');
       r3d = new Renderer3D(canvas3d);
     } catch (err) {
       console.error(err);
-      setMessage('Impossible de charger la vue 3D (connexion internet et WebGL requis).', 'foul');
+      setMessage('msg.3dError', {}, 'foul');
       v = '2d';
     }
     els.view.disabled = false;
+    view3dLoading = false;
   }
   view = v;
   canvas.hidden = view === '3d';
   canvas3d.hidden = view !== '3d';
-  els.view.textContent = view === '3d' ? 'Vue du dessus' : 'Vue 3D';
   try { localStorage.setItem('snooker.view', view); } catch { /* stockage indisponible */ }
   resize();
+  updateHUD();
 }
 els.view.addEventListener('click', () => {
   setView(view === '3d' ? '2d' : '3d').then(() => {
     if (view === '3d') {
-      setMessage('Vue 3D : glissez horizontalement pour tourner autour de la blanche (Maj = précis), ' +
-        'verticalement pour monter la caméra, molette pour zoomer. Tirez avec la barre de puissance.');
+      setMessage('msg.3dHelp');
     }
   });
 });
@@ -455,11 +467,28 @@ spinEl.addEventListener('pointermove', (e) => { if (e.buttons) spinFromEvent(e);
 spinEl.addEventListener('dblclick', () => setSpin(0, 0));
 $('spinReset').addEventListener('click', () => setSpin(0, 0));
 
+// ---------------------------------------------------------------- langue
+
+const langEl = $('lang');
+function applyLanguage(l) {
+  setLang(l);
+  langEl.value = getLang();
+  // Les noms par défaut (Joueur 1, Computer…) suivent la langue ; les noms saisis sont gardés.
+  [0, 1].forEach((i) => {
+    const el = document.querySelector(`.player[data-i="${i}"] .name`);
+    if (!isDefaultName(el.textContent.trim(), i + 1)) return;
+    el.textContent = i === 1 && ai.level ? t('player.computer') : t('player.default', { n: i + 1 });
+  });
+  renderMessage();
+  updateHUD();
+}
+langEl.addEventListener('change', () => applyLanguage(langEl.value));
+
 // ---------------------------------------------------------------- ordinateur
 
 const opponentEl = $('opponent');
 const p2Name = document.querySelector('.player[data-i="1"] .name');
-let humanP2Name = 'Joueur 2';
+let humanP2Name = null; // nom saisi pour le joueur 2 (null = nom par défaut)
 
 function setOpponent(level) {
   cancelAI();
@@ -467,11 +496,11 @@ function setOpponent(level) {
   ai.level = level || null;
   opponentEl.value = level || '';
   if (ai.level) {
-    if (p2Name.isContentEditable) humanP2Name = p2Name.textContent;
-    p2Name.textContent = 'Ordinateur';
+    if (p2Name.isContentEditable && !isDefaultName(p2Name.textContent.trim(), 2)) humanP2Name = p2Name.textContent;
+    p2Name.textContent = t('player.computer');
     p2Name.contentEditable = 'false';
   } else {
-    p2Name.textContent = humanP2Name;
+    p2Name.textContent = humanP2Name || t('player.default', { n: 2 });
     p2Name.contentEditable = 'true';
   }
   try { localStorage.setItem('snooker.opponent', ai.level || ''); } catch { /* stockage indisponible */ }
@@ -556,6 +585,7 @@ try {
   savedOpponent = localStorage.getItem('snooker.opponent') || '';
   savedView = localStorage.getItem('snooker.view') || '2d';
 } catch { /* stockage indisponible */ }
+applyLanguage(getLang());
 newMatch();
 setOpponent(savedOpponent);
 resize();

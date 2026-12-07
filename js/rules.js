@@ -2,14 +2,6 @@ import { BALLS, COLOUR_ORDER } from './constants.js';
 
 export const value = (kind) => BALLS[kind].value;
 
-const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-
-export function ballOnLabel(ballOn) {
-  if (ballOn === 'red') return 'Rouge';
-  if (ballOn === 'colour') return 'Couleur';
-  return cap(BALLS[ballOn].name);
-}
-
 /** Indique si une bille fait partie des billes "à jouer" (pour la surbrillance). */
 export function isBallOn(kind, ballOn) {
   if (kind === 'cue') return false;
@@ -47,18 +39,18 @@ export function evaluateShot(ballOn, shot, redsLeft) {
   let foulValue = Math.max(4, ballOn === 'red' ? 1 : nominated ? value(nominated) : 0);
 
   if (!first) {
-    reasons.push('aucune bille touchée');
+    reasons.push({ code: 'noHit' });
   } else if (!isOn(first)) {
-    reasons.push(`${BALLS[first].name} touchée en premier`);
+    reasons.push({ code: 'firstHit', ball: first });
     foulValue = Math.max(foulValue, value(first));
   }
   for (const k of potted) {
     if (!isOn(k)) {
-      reasons.push(`${BALLS[k].name} empochée`);
+      reasons.push({ code: 'potted', ball: k });
       foulValue = Math.max(foulValue, value(k));
     }
   }
-  if (shot.cuePotted) reasons.push('blanche empochée');
+  if (shot.cuePotted) reasons.push({ code: 'cuePotted' });
 
   const colours = potted.filter((k) => k !== 'red');
   const afterMiss = redsLeft > 0 ? 'red' : clearance ? ballOn : 'yellow';

@@ -54,7 +54,7 @@ FRAME_JS = """async (level) => {
 
 with sync_playwright() as p:
     browser = launch(p)
-    page = browser.new_page(viewport={"width": 1400, "height": 850})
+    page = browser.new_page(viewport={"width": 1400, "height": 850}, locale="fr-FR")
     errors = []
     page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
     page.on("console", lambda m: m.type == "error" and errors.append(f"console: {m.text}"))

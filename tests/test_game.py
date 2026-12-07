@@ -23,7 +23,7 @@ def table_px(page, x, y):
 
 with sync_playwright() as p:
     browser = launch(p)
-    page = browser.new_page(viewport={"width": 1400, "height": 850})
+    page = browser.new_page(viewport={"width": 1400, "height": 850}, locale="fr-FR")
     errors = []
     page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
     page.on("console", lambda m: m.type == "error" and errors.append(f"console: {m.text}"))
@@ -72,7 +72,7 @@ with sync_playwright() as p:
     check("Phase finale : jaune puis verte", rules["clearYellow"]["nextBallOn"] == "green" and not rules["clearYellow"]["respot"])
     check("Phase finale : verte avant la jaune = faute", rules["clearSkip"]["foul"])
     check("Noire finale : fin de manche", rules["black"]["frameOver"])
-    check("Blanche empochée : faute", rules["cueIn"]["foul"] and "blanche empochée" in rules["cueIn"]["reasons"])
+    check("Blanche empochée : faute", rules["cueIn"]["foul"] and {"code": "cuePotted"} in rules["cueIn"]["reasons"])
     check("Points restants 147 / 34 / 13",
           (rules["rem147"], rules["remColour"], rules["remPink"]) == (147, 34, 13),
           str((rules["rem147"], rules["remColour"], rules["remPink"])))
