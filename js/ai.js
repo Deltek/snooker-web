@@ -135,6 +135,16 @@ export function planShot(balls, cue, ballOn, levelKey, lead) {
     }
   }
 
+  // 3. Toujours en faute (bille gênante, snooker) : on balaie tous les angles pour sortir par les bandes.
+  if (!best || best.score < 0) {
+    escape: for (const p of [0.5, 0.75, 0.35]) {
+      for (let a = 0; a < 360; a += 4) {
+        if (elapsed() > L.budget * 4) break escape;
+        consider((a * Math.PI) / 180, p, 0);
+      }
+    }
+  }
+
   if (!best) {
     const t = balls.find((b) => !b.potted && isBallOn(b.kind, ballOn)) || balls.find((b) => b !== cue && !b.potted);
     best = { aim: Math.atan2(t.y - cue.y, t.x - cue.x), power: 0.5, spinV: 0, spinS: 0 };
