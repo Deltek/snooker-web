@@ -28,6 +28,21 @@ python3 -m http.server 8000
 
 puis ouvrez <http://localhost:8000>.
 
+## Tests
+
+Les tests pilotent le jeu dans Chromium avec [Playwright](https://playwright.dev/python/) :
+règles, physique, partie à la souris, ordinateur (une manche complète par niveau) et vue 3D.
+Des captures d'écran sont enregistrées dans `tests/output/`.
+
+```bash
+pip install --user playwright
+python3 -m playwright install chromium
+python3 tests/run_all.py
+```
+
+Sous Linux, Chromium peut demander des bibliothèques système :
+`sudo apt-get install -y libnss3 libnspr4 libatk1.0-0 libatk-bridge2.0-0 libatspi2.0-0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libxkbcommon0 libasound2 libcups2 libcairo2 libpango-1.0-0`.
+
 ## Héberger sur GitHub Pages
 
 1. Créez un dépôt sur GitHub (par exemple `snooker-web`) et poussez ce dossier sur la branche `main`.
@@ -48,6 +63,7 @@ puis ouvrez <http://localhost:8000>.
 | `js/renderer.js` | Vue du dessus (canvas 2D) |
 | `js/view3d.js` | Vue 3D (Three.js) |
 | `js/main.js` | Déroulement de la partie et commandes |
+| `tests/` | Tests Playwright (`run_all.py` les lance tous) |
 
 ## Simplifications
 
